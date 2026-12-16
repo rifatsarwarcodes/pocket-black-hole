@@ -6,7 +6,7 @@ export interface TrackedHand {
   points: Float32Array;
   /** The same joints in metres around the hand's own centre, turned as the camera sees it. */
   shape: Float32Array;
-  /** Is this a left hand? */
+  /** Is this really a left hand? In a picture that is not mirrored. */
   left: boolean;
   score: number;
 }
@@ -81,7 +81,7 @@ export function poseOf(hand: TrackedHand, tanHalf: readonly [number, number]): H
   );
   // Wrist to index × wrist to little finger. Which way that points depends on the hand.
   const out = unit(cross(sub(joints[5], joints[0]), sub(joints[17], joints[0])));
-  return { joints, palm, normal: hand.left ? out : scale(out, -1) };
+  return { joints, palm, normal: hand.left ? scale(out, -1) : out };
 }
 
 /** Radius of the flesh around each joint, as a share of the palm's length. */

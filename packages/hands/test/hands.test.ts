@@ -11,6 +11,7 @@ import {
   Spring,
   type TrackedHand,
 } from "../src/index.ts";
+import photos from "./photos.json" with { type: "json" };
 
 const TAN: [number, number] = [0.62, 0.35];
 
@@ -27,8 +28,7 @@ function model(curl: number): Vec3[] {
       joints.push(at);
     }
   };
-  // A right hand seen palm-on and not mirrored has its thumb on the picture's left... and the
-  // little finger on the right.
+  // Palm to the camera and thumb on the picture's left: a left hand.
   chain(-0.03, 0.06, -0.6, [0.035, 0.03, 0.025], curl * 0.6);
   for (const x of [-0.026, -0.004, 0.017, 0.036]) {
     chain(x, -0.005, 0, [0.042, 0.027, 0.022], curl * 1.55);
@@ -46,7 +46,7 @@ function photograph(shape: Vec3[], offset: Vec3, noise = 0): TrackedHand {
     points[i * 2 + 1] = (Y / Z / TAN[1]) * 0.5 + 0.5 + wobble();
     flat.set([x, y, z], i * 3);
   });
-  return { points, shape: flat, left: false, score: 1 };
+  return { points, shape: flat, left: true, score: 1 };
 }
 
 describe("finding the hand in the room", () => {
@@ -78,10 +78,21 @@ describe("finding the hand in the room", () => {
   it("points the palm at the camera when the palm faces the camera", () => {
     const pose = poseOf(photograph(model(0), [0, 0, 0.5]), TAN);
     expect(pose?.normal[2]).toBeLessThan(-0.95);
-    // The same picture read as a left hand must show its back.
-    const back = poseOf({ ...photograph(model(0), [0, 0, 0.5]), left: true }, TAN);
+    // The same picture read as a right hand must show its back.
+    const back = poseOf({ ...photograph(model(0), [0, 0, 0.5]), left: false }, TAN);
     expect(back?.normal[2]).toBeGreaterThan(0.95);
   });
+
+  // Joints as MediaPipe really reported them, from photos where anyone can see which side shows.
+  for (const photo of photos) {
+    it(`sees the ${photo.shows} of a ${photo.left ? "left" : "right"} hand in ${photo.photo}`, () => {
+      const points = Float32Array.from(photo.points);
+      const shape = Float32Array.from(photo.shape);
+      const pose = poseOf({ ...photo, points, shape }, [0.37, 0.66]);
+      const towards = -(pose?.normal[2] ?? 0);
+      expect(photo.shows === "palm" ? towards : -towards).toBeGreaterThan(0.6);
+    });
+  }
 });
 
 describe("grip", () => {
