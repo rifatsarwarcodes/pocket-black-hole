@@ -1,4 +1,5 @@
 import { Lens, type Scene, UPRIGHT } from "@pocket/lens";
+import { RoomSense, readWeights } from "@pocket/roomsense";
 import { type Hole, massOfShadow, type Vec3 } from "@pocket/spacetime";
 import { photograph, strike, truth } from "./room.ts";
 
@@ -156,4 +157,26 @@ export async function speed(name: string, width: number, height: number, steps =
   return middle(times);
 }
 
-Object.assign(window, { bench: { compare, show, speed } });
+/** What the depth network makes of a picture that already has the size it wants. */
+export async function look(size: "base" | "lite", picture: string, index: object, blob: string) {
+  const { gpu } = await lensFor(false, 24);
+  const bytes = await (await fetch(`data:application/octet-stream;base64,${blob}`)).arrayBuffer();
+  const weights = readWeights(index as Parameters<typeof readWeights>[0], bytes);
+  if (weights.size !== size) throw new Error(`These are the ${weights.size} weights.`);
+  const image = await createImageBitmap(await (await fetch(picture)).blob(), {
+    colorSpaceConversion: "none",
+  });
+  const texture = gpu.texture("srgb8", image.width, image.height, { filter: "nearest" });
+  gpu.upload(texture, image);
+  const net = new RoomSense(gpu, weights, image.width, image.height);
+  net.advance(texture);
+  const out = gpu.target([net.output], [0]);
+  const rgba = gpu.read(out);
+  const result: number[] = [];
+  for (let i = 0; i < rgba.length; i += 4) result.push(rgba[i], rgba[i + 1]);
+  net.dispose();
+  gpu.free(out, texture);
+  return { result, parameters: net.parameters, passes: net.length };
+}
+
+Object.assign(window, { bench: { compare, look, show, speed } });

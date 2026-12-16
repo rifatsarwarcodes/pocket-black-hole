@@ -1,4 +1,4 @@
-import { APP, expect, line, test } from "./browser.ts";
+import { APP, expect, line, SOFT, test } from "./browser.ts";
 
 test("two holes on the start page fall into each other", async ({ page }) => {
   await page.goto(APP);
@@ -13,7 +13,7 @@ test("two holes on the start page fall into each other", async ({ page }) => {
   await expect(line(page)).toContainText("left as gravitational waves", { timeout: 30_000 });
 });
 
-test("hands hold holes, nothing leaves the page, and the clip runs smoothly", async ({ page }) => {
+test("once the camera is open nothing leaves the page", async ({ page }) => {
   // Chrome also reports requests it refused, so count those that were let through.
   const asked: string[] = [];
   page.context().on("requestfinished", (r) => asked.push(r.url()));
@@ -22,8 +22,6 @@ test("hands hold holes, nothing leaves the page, and the clip runs smoothly", as
   await page.getByRole("button", { name: /camera/i }).click();
   await expect(page.locator(".note")).toContainText("has cut its own connection");
   const opened = asked.length;
-  await expect(line(page)).toContainText(/holding|in two hands/, { timeout: 60_000 });
-
   // Every way out that a page has.
   const ways = await page.evaluate(async () => {
     const out: Record<string, string> = {};
@@ -72,6 +70,18 @@ test("hands hold holes, nothing leaves the page, and the clip runs smoothly", as
     return out;
   });
   expect(new Set(Object.values(ways))).toEqual(new Set(["shut"]));
+  await page.waitForTimeout(3000);
+  const own = new URL(APP).origin;
+  expect(asked.filter((u) => !u.startsWith(own) && !u.startsWith(`blob:${own}`))).toEqual([]);
+  expect(asked.slice(opened).filter((u) => !u.startsWith("blob:"))).toEqual([]);
+});
+
+test("hands hold holes, and the clip runs smoothly", async ({ page }) => {
+  test.skip(SOFT, "Without a graphics chip the tracker sees about one picture a second.");
+  await page.goto(APP);
+  await expect(line(page)).toContainText("This one weighs");
+  await page.getByRole("button", { name: /camera/i }).click();
+  await expect(line(page)).toContainText(/holding|in two hands/, { timeout: 60_000 });
 
   const shutter = page.locator(".shutter");
   await expect(shutter).toHaveAttribute("aria-label", /Save the last [4-9]/, { timeout: 60_000 });
@@ -96,11 +106,7 @@ test("hands hold holes, nothing leaves the page, and the clip runs smoothly", as
   expect(clip.seconds).toBeGreaterThan(3);
   expect(clip.width).toBeGreaterThan(400);
   // A frozen clip would show one picture and then nothing new.
-  if (!process.env.CI) expect(clip.n).toBeGreaterThan(45);
-
-  const own = new URL(APP).origin;
-  expect(asked.filter((u) => !u.startsWith(own) && !u.startsWith(`blob:${own}`))).toEqual([]);
-  expect(asked.slice(opened).filter((u) => !u.startsWith("blob:"))).toEqual([]);
+  expect(clip.n).toBeGreaterThan(45);
 });
 
 test("the camera stays off if the page cannot be sealed", async ({ page }) => {

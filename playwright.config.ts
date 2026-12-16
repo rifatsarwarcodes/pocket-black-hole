@@ -1,11 +1,11 @@
 import { defineConfig } from "@playwright/test";
+import { SOFT } from "./e2e/browser.ts";
 import { FILM } from "./e2e/setup.ts";
 
 const ci = Boolean(process.env.CI);
-const gpu =
-  process.platform === "darwin"
-    ? ["--use-angle=metal", "--enable-gpu"]
-    : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+const gpu = SOFT
+  ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+  : ["--use-angle=metal", "--enable-gpu"];
 
 export default defineConfig({
   testDir: "e2e",
