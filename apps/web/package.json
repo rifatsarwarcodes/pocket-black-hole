@@ -1,0 +1,22 @@
+{
+  "name": "@pocket/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.4.0",
+    "@pocket/gl": "workspace:*",
+    "@pocket/lens": "workspace:*",
+    "@pocket/roomsense": "workspace:*",
+    "@pocket/spacetime": "workspace:*",
+    "mediabunny": "^1.66.8"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,140 @@
+import { Lens, type Scene, UPRIGHT } from "@pocket/lens";
+import { type Hole, massOfShadow, type Vec3 } from "@pocket/spacetime";
+import { photograph, strike, truth } from "./room.ts";
+
+/** Runs in the browser; the Playwright tests and the evaluation call these by name. */
+
+const WIDTH = 1280;
+const HEIGHT = 720;
+const TAN: [number, number] = [0.62, (0.62 * HEIGHT) / WIDTH];
+
+export const ARRANGEMENTS: Record<string, Hole[]> = {
+  one: [{ at: [-0.1, -0.02, 0.45], mass: massOfShadow(0.035) }],
+  small: [{ at: [-0.1, 0.0, 0.48], mass: massOfShadow(0.015) }],
+  two: [
+    { at: [-0.16, 0.0, 0.45], mass: massOfShadow(0.026) },
+    { at: [0.02, 0.02, 0.48], mass: massOfShadow(0.022) },
+  ],
+};
+
+const sceneOf = (holes: Hole[], more: Partial<Scene> = {}): Scene => ({
+  holes,
+  hands: [],
+  world: UPRIGHT,
+  steady: 1,
+  mirror: false,
+  ...more,
+});
+
+let photo: ReturnType<typeof photograph> | null = null;
+const lenses = new Map<string, Lens>();
+
+async function lensFor(probe: boolean, steps: number): Promise<Lens> {
+  photo ??= photograph(WIDTH, HEIGHT, TAN);
+  const key = `${probe} ${steps}`;
+  let lens = lenses.get(key);
+  if (!lens) {
+    const canvas = document.createElement("canvas");
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    document.body.append(canvas);
+    lens = new Lens(canvas, { probe, steps });
+    const source = await createImageBitmap(photo.image);
+    lens.look({ source, width: WIDTH, height: HEIGHT, tanHalf: TAN[0] }, sceneOf([]));
+    lens.forceDepth(photo.inverse, photo.people, WIDTH, HEIGHT, sceneOf([]));
+    lenses.set(key, lens);
+  }
+  return lens;
+}
+
+export interface Comparison {
+  /** Pixels whose light really comes from something the camera can see. */
+  compared: number;
+  /** Distance on the picture between the right source and the one used, in pixels. */
+  median: number;
+  p90: number;
+  /** Share within three pixels of the right place. */
+  close: number;
+  /** Share of pixels where renderer and truth agree on whether light was swallowed. */
+  shadowAgreement: number;
+  /** A few of the largest errors: x, y, pixels, where the renderer took its light, right surface. */
+  worst: (number | string)[][];
+  byName: Record<string, { count: number; median: number }>;
+}
+
+const uvOf = ([x, y, z]: Vec3) => [(x / z / TAN[0]) * 0.5 + 0.5, (y / z / TAN[1]) * 0.5 + 0.5];
+const middle = (v: number[], q = 0.5) =>
+  [...v].sort((a, b) => a - b)[Math.floor(v.length * q)] ?? 0;
+
+/** Check the shader against step-by-step integration through the exact room. */
+export async function compare(
+  name: string,
+  { flatWall = 0, steps = 26, stride = 9, around = 0.2 } = {},
+): Promise<Comparison> {
+  const holes = ARRANGEMENTS[name];
+  const lens = await lensFor(true, steps);
+  lens.draw(sceneOf(holes, { flatWall }), WIDTH, HEIGHT);
+  const got = lens.readPicture();
+  const errors: number[] = [];
+  const named: Record<string, number[]> = {};
+  const worst: (number | string)[][] = [];
+  let agree = 0;
+  let all = 0;
+  for (let y = 4; y < HEIGHT; y += stride) {
+    for (let x = 4; x < WIDTH; x += stride) {
+      const d: Vec3 = [
+        (((x + 0.5) / WIDTH) * 2 - 1) * TAN[0],
+        (((y + 0.5) / HEIGHT) * 2 - 1) * TAN[1],
+        1,
+      ];
+      const near = holes.some(
+        (h) => Math.hypot(d[0] - h.at[0] / h.at[2], d[1] - h.at[1] / h.at[2]) < around * 2,
+      );
+      if (!near) continue;
+      const right = truth(holes, d);
+      const i = ((HEIGHT - 1 - y) * WIDTH + x) * 4;
+      const swallowed = got[i + 3] < 0;
+      all++;
+      if (swallowed === (right === null)) agree++;
+      if (!right || swallowed) continue;
+      const [u, v] = uvOf(right.at);
+      if (right.at[2] <= 0 || u < 0 || u > 1 || v < 0 || v > 1) continue;
+      // Skip what the camera cannot see because something stands in front of it.
+      const straight = strike([0, 0, 0], right.at, 2);
+      if (!straight || Math.hypot(...right.at) > Math.hypot(...straight.at) * 1.002) continue;
+      const at: Vec3 = [got[i], got[i + 1], got[i + 2]];
+      let error = 1e4;
+      if (at[2] > 0) {
+        const [gu, gv] = uvOf(at);
+        error = Math.min(1e4, Math.hypot((gu - u) * WIDTH, (gv - v) * HEIGHT));
+      }
+      if (error > 5 && worst.length < 4000) {
+        worst.push([x, y, Math.round(error), got[i + 3], right.name]);
+      }
+      errors.push(error);
+      named[right.name] ??= [];
+      named[right.name].push(error);
+    }
+  }
+  return {
+    compared: errors.length,
+    median: middle(errors),
+    p90: middle(errors, 0.9),
+    close: errors.filter((e) => e < 3).length / errors.length,
+    shadowAgreement: agree / all,
+    worst: worst.filter((_, i) => i % Math.ceil(worst.length / 12) === 0),
+    byName: Object.fromEntries(
+      Object.entries(named).map(([k, v]) => [k, { count: v.length, median: middle(v) }]),
+    ),
+  };
+}
+
+/** Draw an arrangement on screen, to look at. */
+export async function show(name: string, more: Partial<Scene> = {}, steps = 26): Promise<void> {
+  const lens = await lensFor(false, steps);
+  const scene = sceneOf(name ? ARRANGEMENTS[name] : [], more);
+  lens.draw(scene, WIDTH, HEIGHT);
+  lens.present(scene);
+}
+
+Object.assign(window, { bench: { compare, show } });

@@ -1,4 +1,12 @@
-import { type Gpu, GpuError, HEADER, type Pass, type Target, type Texture } from "@pocket/gl";
+import {
+  type Gpu,
+  GpuError,
+  HEADER,
+  type Pass,
+  type Target,
+  type Texture,
+  type UniformValue,
+} from "@pocket/gl";
 import type { Tensor, Weights } from "./weights.ts";
 
 /**
@@ -20,7 +28,7 @@ export interface Feature {
 interface Step {
   pass: Pass;
   target: Target;
-  uniforms: Record<string, number>;
+  uniforms: Record<string, UniformValue>;
   textures: Record<string, Texture>;
   block: WebGLBuffer;
 }
@@ -360,8 +368,7 @@ export class RoomSense {
       Array.from({ length: count }, (_, i) => first + i),
     );
     this.owned.push(target);
-    const sized = { ...uniforms, first } as Record<string, never>;
-    if (key.startsWith("stem")) Object.assign(sized, { size: [this.width, this.height] });
-    this.steps.push({ pass, target, uniforms: sized, textures, block });
+    const all = { ...uniforms, first, size: [this.width, this.height] };
+    this.steps.push({ pass, target, uniforms: all, textures, block });
   }
 }
