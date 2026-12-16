@@ -1,4 +1,4 @@
-import { excessRate, quadrature } from "./orbit.ts";
+import { CRITICAL_IMPACT, excessRate, plungeSweep, quadrature } from "./orbit.ts";
 
 /**
  * The orbit table: φ − a for every path (rows) at every point along it (columns).
@@ -55,4 +55,22 @@ export function readTable(table: Float32Array, m: number, a: number): number {
   return (
     (at(0, 0) * (1 - fx) + at(1, 0) * fx) * (1 - fy) + (at(0, 1) * (1 - fx) + at(1, 1) * fx) * fy
   );
+}
+
+export const PLUNGE_SIZE = 64;
+
+/**
+ * The same idea for light that falls in: angle / b, by b (rows) and u = 1 / r up to the horizon
+ * at u = 1/2 (columns). Needed only for what is in front of the hole: fingers and glowing gas.
+ */
+export function plungeTable(): Float32Array {
+  const out = new Float32Array(PLUNGE_SIZE * PLUNGE_SIZE);
+  for (let y = 0; y < PLUNGE_SIZE; y++) {
+    const row = y / (PLUNGE_SIZE - 1);
+    const b = CRITICAL_IMPACT * Math.min(1 - 1e-5, 1 - (1 - row) ** 2);
+    for (let x = 0; x < PLUNGE_SIZE; x++) {
+      out[y * PLUNGE_SIZE + x] = plungeSweep(b, (x / (PLUNGE_SIZE - 1)) * 0.5);
+    }
+  }
+  return out;
 }

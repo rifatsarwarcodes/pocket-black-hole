@@ -116,3 +116,25 @@ export function orbitPoint(b: number, camera: number, a: number): OrbitPoint {
   const r = p / Math.max(Math.sin(folded), 1e-300);
   return { rho: toIsotropic(r), angle };
 }
+
+/**
+ * Light aimed inside the critical path never turns round. Its angle round the hole, from far
+ * away to r = 1 / u, divided by b (which keeps it finite for light aimed straight at the hole).
+ */
+export function plungeSweep(b: number, u: number): number {
+  const rate = (x: number) => 1 / Math.sqrt(Math.max(1e-12, 1 - b * b * x * x * (1 - 2 * x)));
+  // Light just inside the critical path lingers near r = 3, so close in on it from both sides.
+  const turn = 1 / 3;
+  const towards = (end: number, stop: number) => {
+    let sum = 0;
+    let x = end;
+    for (let i = 0; i < 14 && x !== stop; i++) {
+      const half = (x + turn) / 2;
+      const next = i === 13 || (end < turn ? half >= stop : half <= stop) ? stop : half;
+      sum += Math.abs(quadrature(rate, x, next));
+      x = next;
+    }
+    return sum;
+  };
+  return u <= turn ? towards(0, u) : towards(0, turn) + towards(u, turn);
+}

@@ -17,7 +17,7 @@ ap.add_argument("--smoke", action="store_true", help="a few minutes, to see that
 args = ap.parse_args()
 
 name = "roomsense-smoke" if args.smoke else "roomsense-train"
-flags = ["--limit", "400", "--epochs", "2"] if args.smoke else []
+flags = ["--limit", "400", "--epochs", "2"] if args.smoke else ["--limit", "32000"]
 files = {f: (HERE / f).read_text() for f in ("network.py", "train.py")}
 job = f"""import pathlib, subprocess, sys
 pathlib.Path("/tmp/job").mkdir(exist_ok=True)
