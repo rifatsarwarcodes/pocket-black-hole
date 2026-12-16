@@ -20,6 +20,10 @@ export class Floating implements Carrier {
     this.target = at;
   }
 
+  grow(shadow: number): void {
+    this.wanted = shadow;
+  }
+
   resize(factor: number): void {
     this.wanted = Math.min(LARGEST * 1.3, Math.max(SMALLEST, this.wanted * factor));
   }
