@@ -28,7 +28,7 @@ export function paintRoom(photo: ImageBitmap, aspect: number): HTMLCanvasElement
   const face = (px: number) => `800 ${px}px "Mona Sans Variable", sans-serif`;
   pen.font = face(100);
   const size = Math.min(
-    (100 * width * (aspect < 0.9 ? 0.84 : 0.66)) / pen.measureText(longest).width,
+    (100 * width * (aspect < 0.9 ? 0.78 : 0.66)) / pen.measureText(longest).width,
     (height * 0.62) / lines.length,
   );
   pen.font = face(size);
@@ -36,7 +36,7 @@ export function paintRoom(photo: ImageBitmap, aspect: number): HTMLCanvasElement
   // Multiply keeps the plaster's grain, the pipes and their shadows, as real paint would.
   pen.globalCompositeOperation = "multiply";
   pen.fillStyle = "#1d5a3a";
-  const x = left + width * 0.06;
+  const x = left + width * (aspect < 0.9 ? 0.1 : 0.06);
   let y = top + height * 0.08 + size * 0.78;
   for (const line of lines) {
     pen.fillText(line, x, y);

@@ -144,7 +144,7 @@ export class Panel {
     const parts = [
       ["seen", provenance.seen, "seen now"],
       ["remembered", provenance.remembered, "seen earlier"],
-      ["guessed", provenance.guessed, "never seen, so guessed"],
+      ["guessed", provenance.guessed, "guessed"],
     ] as const;
     const key = parts.map(([, v]) => Math.round(v * 100)).join();
     if (key === this.shown) return;

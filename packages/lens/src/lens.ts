@@ -16,6 +16,8 @@ import { GATHER, RECALL, REMEMBER, SPREAD } from "./shaders/memory.ts";
 /** A picture from a camera, and how wide it sees. */
 export interface Picture {
   source: TexImageSource;
+  /** The same picture before anything was painted on it. Paint has no shape, so look here for it. */
+  unpainted?: TexImageSource;
   width: number;
   height: number;
   /** tan of half the angle of view along the longer side. */
@@ -157,7 +159,7 @@ export class Lens {
   look(picture: Picture, scene: Scene, share = 1): void {
     const sized = this.fit(picture);
     const { gpu } = this;
-    gpu.upload(sized.frame, picture.source);
+    gpu.upload(sized.frame, picture.unpainted ?? picture.source);
     gpu.mipmap(sized.frame);
     const common = { tanHalf: sized.tanHalf, world: scene.world };
     if (this.net?.advance(sized.frame, share)) {
@@ -220,6 +222,10 @@ export class Lens {
       },
     );
     depth.swap();
+    if (picture.unpainted) {
+      gpu.upload(sized.frame, picture.source);
+      gpu.mipmap(sized.frame);
+    }
     if (this.netReady) this.remember(sized, common, scene);
     this.fresh = false;
   }
@@ -317,6 +323,7 @@ export class Lens {
         truth: scene.truth ?? 0,
         bloom: scene.disc && scene.holes.length > 0 ? 0.12 * scene.disc.light : 0,
         seed: Math.random() * 10,
+        smoothing: scene.holes.length > 0 ? 1 : 0,
       },
       { picture: this.picture.textures[0] },
     );

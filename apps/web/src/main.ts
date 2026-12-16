@@ -102,7 +102,9 @@ async function boot(): Promise<void> {
   const aspect = () => canvas.clientWidth / Math.max(1, canvas.clientHeight);
   stage = new Stage(canvas, speaker);
   stage.onTrouble = (message) => panel.complain(message);
-  stage.showRoom(paintRoom(photo, aspect()), photo.width, photo.height, ROOM_TAN_HALF, around);
+  const { width, height } = photo;
+  const source = paintRoom(photo, aspect());
+  stage.showRoom({ source, unpainted: photo, width, height, tanHalf: ROOM_TAN_HALF }, around);
   stage.teach(readWeights(index, blob));
   stage.start();
   document.body.classList.add("lit");

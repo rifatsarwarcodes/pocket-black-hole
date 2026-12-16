@@ -8,7 +8,14 @@ import {
   poseOf,
   Spring,
 } from "@pocket/hands";
-import { type HandShape, Lens, type Provenance, type Scene, UPRIGHT } from "@pocket/lens";
+import {
+  type HandShape,
+  Lens,
+  type Picture,
+  type Provenance,
+  type Scene,
+  UPRIGHT,
+} from "@pocket/lens";
 import { RoomSense, type Weights } from "@pocket/roomsense";
 import {
   CAPTURE_DISTANCE,
@@ -73,8 +80,7 @@ export class Stage {
   private readonly floats = new Map<number | "mouse" | "left", Floating>();
   private readonly gasLight = new Spring(0, 4);
   private readonly truthLight = new Spring(0, 14);
-  private demo: { source: TexImageSource; width: number; height: number; tanHalf: number } | null =
-    null;
+  private demo: Picture | null = null;
   private weights: Weights | null = null;
   private network: RoomSense | null = null;
   private camera: Camera | null = null;
@@ -118,15 +124,9 @@ export class Stage {
   }
 
   /** Show a still room. `around` is everything the camera would have seen by turning round. */
-  showRoom(
-    source: TexImageSource,
-    width: number,
-    height: number,
-    tanHalf: number,
-    around: ImageBitmap,
-  ) {
-    this.demo = { source, width, height, tanHalf };
-    this.lens.look(this.demo, this.scene());
+  showRoom(room: Picture, around: ImageBitmap): void {
+    this.demo = room;
+    this.lens.look(room, this.scene());
     this.lens.recall(around, 4);
     this.fitNetwork();
     this.floats.set("mouse", new Floating([-0.06, 0.06, REACH], 0.028));
