@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+
+# training output is large and reproducible; only the exported weights are committed
+/training/runs/
