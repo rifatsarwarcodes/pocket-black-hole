@@ -67,6 +67,15 @@ importers:
         specifier: workspace:*
         version: link:../packages/spacetime
 
+  packages/clip:
+    dependencies:
+      '@pocket/spacetime':
+        specifier: workspace:*
+        version: link:../spacetime
+      mediabunny:
+        specifier: ^1.66.8
+        version: 1.66.8
+
   packages/gl: {}
 
   packages/hands:

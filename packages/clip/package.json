@@ -1,0 +1,11 @@
+{
+  "name": "@pocket/clip",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@pocket/spacetime": "workspace:*",
+    "mediabunny": "^1.66.8"
+  }
+}
