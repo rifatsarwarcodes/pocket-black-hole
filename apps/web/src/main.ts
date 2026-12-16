@@ -69,7 +69,7 @@ async function openCamera(want: Facing): Promise<void> {
         );
       }
       if (state === "sealed") {
-        panel.privacy("This page is now cut off from the network. Nothing can be sent.");
+        panel.privacy("This page has cut its own connection. The picture stays on this device.");
       }
       tracker = await Tracker.start(got);
     }

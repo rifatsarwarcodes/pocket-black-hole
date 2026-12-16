@@ -7,7 +7,11 @@
  * from local data, such as the hand tracker, inherit the same policy.
  *
  * This is more than a promise about our own code. The hand-tracking library reports usage to
- * Google by default; sealed in here, it cannot.
+ * Google by default; sealed in here, it cannot. It runs in a worker, which has no other way out.
+ *
+ * Two things a policy does not cover. WebRTC ignores it (Chrome 159 does not know the `webrtc`
+ * directive), so the page gives that up by hand. And no page can forbid itself to go to another
+ * address; this one never does, and you would see it happen.
  */
 const POLICY = [
   "default-src 'none'",
@@ -21,6 +25,9 @@ const POLICY = [
   "base-uri 'none'",
 ].join("; ");
 
+/** Ways to reach another machine that no policy closes. */
+const SIDE_DOORS = ["RTCPeerConnection", "webkitRTCPeerConnection"];
+
 export type SealState = "open" | "sealed" | "failed";
 
 export async function seal(): Promise<SealState> {
@@ -32,6 +39,13 @@ export async function seal(): Promise<SealState> {
     meta.content = POLICY;
     meta.dataset.seal = "";
     document.head.append(meta);
+    for (const name of SIDE_DOORS) {
+      Object.defineProperty(window, name, {
+        value: undefined,
+        writable: false,
+        configurable: false,
+      });
+    }
   }
   return (await canReachServer()) ? "failed" : "sealed";
 }
