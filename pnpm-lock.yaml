@@ -69,6 +69,12 @@ importers:
 
   packages/gl: {}
 
+  packages/hands:
+    dependencies:
+      '@pocket/spacetime':
+        specifier: workspace:*
+        version: link:../spacetime
+
   packages/lens:
     dependencies:
       '@pocket/gl':
