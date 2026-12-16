@@ -187,8 +187,8 @@ vec4 gas(vec3 rel, float spin) {
   float heat = max(0.0, (1.0 - sqrt(6.0 / r)) / (r * r * r)) / 2.62e-4;
   float density = smoothstep(6.0, 6.8, r) * (1.0 - smoothstep(9.0, 15.0, r));
   density *= smoothstep(0.15, 0.75, streaks);
-  float kelvin = 6200.0 * pow(heat, 0.25) * g;
-  vec3 light = blackbody(max(kelvin, 900.0)) * pow(heat, 0.8) * pow(g, 4.0) * 2.4;
+  float kelvin = 4600.0 * pow(heat, 0.25) * g;
+  vec3 light = blackbody(max(kelvin, 900.0)) * pow(heat, 0.8) * pow(g, 4.0) * 1.6;
   return vec4(light, 0.92) * density;
 }
 `;
@@ -471,11 +471,42 @@ uniform vec2 size;
 uniform float truth;       // 0 to 1: colour the light by where it came from
 uniform float bloom;
 uniform float seed;
+uniform float smoothing;   // 1 while light is bent
 out vec4 result;
+
+float tone(vec3 light) { return sqrt(luma(min(light, 1.0))); }
+
+/**
+ * Bent light makes hard edges where neighbouring rays end on different things. One more ray per
+ * pixel would cost as much as the whole picture, so find those edges afterwards and blur along
+ * them, never across: the idea of FXAA (Lottes, 2009).
+ */
+vec3 smoothed(vec2 uv, vec3 centre) {
+  vec2 px = 1.0 / vec2(textureSize(picture, 0));
+  float m = tone(centre);
+  float nw = tone(textureLod(picture, uv + px * vec2(-0.5, -0.5), 0.0).rgb);
+  float ne = tone(textureLod(picture, uv + px * vec2(0.5, -0.5), 0.0).rgb);
+  float sw = tone(textureLod(picture, uv + px * vec2(-0.5, 0.5), 0.0).rgb);
+  float se = tone(textureLod(picture, uv + px * vec2(0.5, 0.5), 0.0).rgb);
+  float lo = min(m, min(min(nw, ne), min(sw, se)));
+  float hi = max(m, max(max(nw, ne), max(sw, se)));
+  if (hi - lo < max(0.04, 0.12 * hi)) return centre;
+  vec2 along = vec2(sw + se - nw - ne, nw + sw - ne - se);
+  float least = max((nw + ne + sw + se) * 0.03, 0.008);
+  along = clamp(along / (min(abs(along.x), abs(along.y)) + least), -8.0, 8.0) * px;
+  vec3 near = 0.5 * (textureLod(picture, uv - along / 6.0, 0.0).rgb
+    + textureLod(picture, uv + along / 6.0, 0.0).rgb);
+  vec3 far = 0.5 * near + 0.25 * (textureLod(picture, uv - along / 2.0, 0.0).rgb
+    + textureLod(picture, uv + along / 2.0, 0.0).rgb);
+  float reached = tone(far);
+  // The long blur left the edge if it found something brighter or darker than both its sides.
+  return reached < lo || reached > hi ? near : far;
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / size;
   vec4 c = textureLod(picture, uv, 0.0);
-  vec3 light = c.rgb;
+  vec3 light = smoothing > 0.0 ? smoothed(uv, c.rgb) : c.rgb;
   if (bloom > 0.0) {
     vec3 halo = vec3(0.0);
     for (float level = 2.0; level < 7.0; level += 1.0) halo += max(textureLod(picture, uv, level).rgb - 0.9, 0.0);
