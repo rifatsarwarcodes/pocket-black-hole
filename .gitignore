@@ -11,3 +11,4 @@ playwright-report/
 
 # training output is large and reproducible; only the exported weights are committed
 /training/runs/
+/e2e/.cache/

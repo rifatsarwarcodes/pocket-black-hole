@@ -17,6 +17,7 @@
     "noEmit": true
   },
   "include": [
+    "e2e",
     "bench/src",
     "bench/*.ts",
     "packages/*/src",

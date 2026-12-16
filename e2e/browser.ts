@@ -1,0 +1,8 @@
+import type { Page } from "@playwright/test";
+
+export { expect, test } from "@playwright/test";
+
+export const APP = "http://localhost:4173/";
+export const BENCH = "http://localhost:5199/";
+
+export const line = (page: Page) => page.locator(".line");
