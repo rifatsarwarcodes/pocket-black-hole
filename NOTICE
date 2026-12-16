@@ -1,0 +1,27 @@
+Pocket Black Hole
+Copyright 2026 Md. Rifat Sarwar
+
+This project includes or builds on:
+
+MediaPipe Tasks Vision and the Hand Landmarker model, Google, Apache 2.0
+  https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+
+Depth Anything V2 Small, Apache 2.0. The teacher of the RoomSense network.
+  L. Yang, B. Kang, Z. Huang, Z. Zhao, X. Xu, J. Feng, H. Zhao. Depth Anything V2. 2024.
+  https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf
+
+COCO 2017, annotations CC BY 4.0. Pictures and person outlines RoomSense was trained on.
+  The pictures themselves are not distributed here.
+  https://cocodataset.org
+
+NYU Depth V2. Used only to measure accuracy, never to train, and not distributed here.
+  N. Silberman, D. Hoiem, P. Kohli, R. Fergus. 2012.
+
+"Vintage Measuring Lab" by Poly Haven, CC0. The room on the start page.
+  https://polyhaven.com/a/vintage_measuring_lab
+
+Mona Sans, GitHub, SIL Open Font License 1.1
+  https://github.com/github/mona-sans
+
+mediabunny, MPL 2.0. Writes the MP4 file. Used unmodified.
+  https://mediabunny.dev
