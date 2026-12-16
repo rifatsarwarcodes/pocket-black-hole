@@ -7,6 +7,7 @@ const LEVELS = [1, 0.85, 0.72, 0.6, 0.5, 0.4];
 export class Quality {
   private level: number;
   private readonly times: number[] = [];
+  private spent = 0;
   private calm = 0;
   private tooMuch = -1;
   private tooMuchUntil = 0;
@@ -27,15 +28,20 @@ export class Quality {
   /** Report one drawn frame: the time now and since the last one, in seconds. */
   tick(now: number, dt: number): void {
     // A background tab or a system dialog is not the renderer's fault.
-    if (dt > 0.25) {
+    if (dt > 2) {
       this.times.length = 0;
+      this.spent = 0;
       return;
     }
     this.times.push(dt);
-    if (this.times.length < 40) return;
+    this.spent += dt;
+    // Judge by forty pictures, but do not make a device that shows three a second wait for them.
+    const { length } = this.times;
+    if (length < 40 && (this.spent < 1.5 || length < 5)) return;
+    this.spent = 0;
     const sorted = [...this.times].sort((a, b) => a - b);
     this.times.length = 0;
-    const typical = sorted[28];
+    const typical = sorted[Math.floor(length * 0.7)];
     if (typical > 0.024 && this.level < LEVELS.length - 1) {
       this.tooMuch = this.level;
       this.tooMuchUntil = now + 20;
