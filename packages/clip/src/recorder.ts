@@ -20,6 +20,8 @@ export interface Clip {
 /** H.264 plays everywhere people share clips. High profile first, then what old chips manage. */
 const CODECS = ["avc1.640028", "avc1.4d0028", "avc1.42e028", "avc1.42001f"];
 const SAMPLE_RATE = 48_000;
+/** Seconds for an encoder to return its first picture. After that, try one in software. */
+const PATIENCE = 9;
 
 /**
  * Always recording, never saving: the last seconds stay in memory as compressed video. Both
@@ -33,6 +35,11 @@ export class Recorder {
   private config: VideoDecoderConfig | null = null;
   private size = "";
   private starting = false;
+  /** Set once the encoder has answered. Until then pictures would only pile up in its queue. */
+  private awake = false;
+  private asked = 0;
+  private now = 0;
+  private software = false;
   private lastKey = Number.NEGATIVE_INFINITY;
   private lastFrame = Number.NEGATIVE_INFINITY;
   private broken = false;
@@ -63,6 +70,7 @@ export class Recorder {
 
   /** Call right after drawing, while the canvas still holds the picture. */
   capture(canvas: HTMLCanvasElement, time: number): void {
+    this.now = time;
     if (this.failed || time - this.lastFrame < 1 / 40) return;
     const size = `${canvas.width}x${canvas.height}`;
     if (size !== this.size) {
@@ -72,7 +80,16 @@ export class Recorder {
     }
     const { encoder } = this;
     // A busy encoder means the device is struggling. Drop a frame of the clip, not of the view.
-    if (encoder?.state !== "configured" || encoder.encodeQueueSize > 3) return;
+    if (encoder?.state !== "configured") return;
+    if (!this.awake) {
+      if (time - this.asked > PATIENCE) {
+        this.broken = this.software;
+        this.software = true;
+        this.size = "";
+      }
+      return;
+    }
+    if (encoder.encodeQueueSize > 3) return;
     this.lastFrame = time;
     const frame = new VideoFrame(canvas, { timestamp: Math.round(time * 1e6) });
     const keyFrame = time - this.lastKey >= 1;
@@ -117,13 +134,18 @@ export class Recorder {
           height,
           bitrate: Math.round(width * height * 30 * 0.22),
           framerate: 30,
-          latencyMode: "realtime",
+          // Not "realtime": nobody waits for these frames, and on macOS the first encoder a
+          // browser opens in that mode takes over five seconds to return anything.
+          latencyMode: "quality",
+          hardwareAcceleration: this.software ? "prefer-software" : "no-preference",
           avc: { format: "avc" },
         };
         const { supported } = await VideoEncoder.isConfigSupported(config);
         if (!supported) continue;
         const encoder = new VideoEncoder({
-          output: (chunk, meta) => this.store(chunk, meta),
+          output: (chunk, meta) => {
+            if (this.encoder === encoder) this.store(chunk, meta);
+          },
           error: () => {
             this.broken = true;
           },
@@ -131,6 +153,7 @@ export class Recorder {
         encoder.configure(config);
         this.encoder = encoder;
         this.lastKey = Number.NEGATIVE_INFINITY;
+        this.wake(encoder, width, height);
         return;
       }
       this.broken = true;
@@ -141,11 +164,34 @@ export class Recorder {
     }
   }
 
+  /** One black picture, never kept. Its only job is to come back. */
+  private wake(encoder: VideoEncoder, width: number, height: number): void {
+    this.awake = false;
+    this.asked = this.now;
+    const black = new VideoFrame(new Uint8Array(width * height * 4), {
+      format: "RGBX",
+      codedWidth: width,
+      codedHeight: height,
+      timestamp: 0,
+    });
+    encoder.encode(black, { keyFrame: true });
+    black.close();
+  }
+
   private store(chunk: EncodedVideoChunk, meta?: EncodedVideoChunkMetadata): void {
     if (meta?.decoderConfig) this.config = meta.decoderConfig;
+    if (!this.awake) {
+      this.awake = true;
+      return;
+    }
     const data = new Uint8Array(chunk.byteLength);
     chunk.copyTo(data);
-    this.recent.push({ data, key: chunk.type === "key", time: chunk.timestamp / 1e6 });
+    const kept = this.recent.push({
+      data,
+      key: chunk.type === "key",
+      time: chunk.timestamp / 1e6,
+    });
+    if (!kept) this.lastKey = Number.NEGATIVE_INFINITY;
   }
 }
 
@@ -163,7 +209,7 @@ async function write(
   const tail = (items[items.length - 1].time - start) / Math.max(1, items.length - 1);
   const end = items[items.length - 1].time + tail;
   const video = new EncodedVideoPacketSource("avc");
-  output.addVideoTrack(video, { frameRate: 30 });
+  output.addVideoTrack(video);
 
   const heard = sounds.filter((s) => s.at < end && s.at + s.samples.length / SAMPLE_RATE > start);
   const codec = heard.length

@@ -23,8 +23,21 @@ describe("the last few seconds", () => {
 
   it("waits for a key frame before keeping anything", () => {
     const recent = new Recent(5);
-    recent.push(frame(7));
+    expect(recent.push(frame(7))).toBe(false);
     expect(recent.last(5)).toHaveLength(0);
+  });
+
+  it("never stands still: after a break it starts over, from a key frame", () => {
+    const recent = new Recent(12);
+    for (let i = 0; i < 4; i++) recent.push(frame(i));
+    // Seven seconds of nothing, then pictures again, the first few of them not key frames.
+    expect(recent.push(frame(215))).toBe(false);
+    expect(recent.last(12)).toHaveLength(0);
+    for (let i = 216; i < 300; i++) recent.push(frame(i));
+    const items = recent.last(12);
+    expect(items[0].time).toBe(8);
+    const gaps = items.slice(1).map((item, i) => item.time - items[i].time);
+    expect(Math.max(...gaps)).toBeLessThan(0.05);
   });
 });
 

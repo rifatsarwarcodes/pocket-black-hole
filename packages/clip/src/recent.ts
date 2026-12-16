@@ -5,8 +5,11 @@ export interface Stored {
   time: number;
 }
 
+/** A longer silence than this is a break: the tab was hidden, or the encoder stalled. */
+const BREAK = 0.5;
+
 /**
- * The last few seconds of encoded video. A frame can only be decoded from the key frame before
+ * The last few seconds of encoded video without a break. A frame can only be decoded from the key frame before
  * it, so whole groups come and go together, and what is kept always starts with a key frame.
  */
 export class Recent {
@@ -17,8 +20,12 @@ export class Recent {
     this.span = span;
   }
 
-  push(item: Stored): void {
-    if (this.items.length === 0 && !item.key) return;
+  /** False when the item had to be dropped, because it needs a key frame that is not there. */
+  push(item: Stored): boolean {
+    const last = this.items.at(-1);
+    // Nobody wants a clip that stands still for five seconds, so it starts after the break.
+    if (last && item.time - last.time > BREAK) this.items = [];
+    if (this.items.length === 0 && !item.key) return false;
     this.items.push(item);
     const oldest = item.time - this.span;
     // The latest key frame that still covers the whole span is where the rest may begin.
@@ -27,6 +34,7 @@ export class Recent {
       if (this.items[i].key) start = i;
     }
     if (start > 0) this.items.splice(0, start);
+    return true;
   }
 
   /** Everything needed to show the last `seconds`, from a key frame on. */

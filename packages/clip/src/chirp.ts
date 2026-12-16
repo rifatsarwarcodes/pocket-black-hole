@@ -33,7 +33,7 @@ export function chirp(
 /** A sound that started at `at` seconds. */
 export interface Sound {
   at: number;
-  samples: Float32Array;
+  samples: Float32Array<ArrayBuffer>;
 }
 
 /** One track from `from` to `to` seconds with every sound that falls in it. */
