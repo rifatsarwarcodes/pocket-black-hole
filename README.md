@@ -60,7 +60,8 @@ slower devices the page traces fewer pixels to stay smooth.
   sizes and bending are off by the same factor.
 - Saving clips needs WebCodecs, which current Chrome, Edge and Safari have. Without it everything
   else still works.
-- It has been tested in Chrome on a Mac. Phones and Safari are supported by design but not yet tried.
+- It has been tested on a Mac only, in Chrome and in WebKit, the engine of Safari, at the size of an
+  iPhone. It has not been tried on a real phone yet.
 
 It also leaves out what would really happen. A hole with a 46 mm shadow weighs as much as the
 Earth, and you would not be there to look at it.
