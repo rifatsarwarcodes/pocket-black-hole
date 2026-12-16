@@ -137,4 +137,23 @@ export async function show(name: string, more: Partial<Scene> = {}, steps = 26):
   lens.present(scene);
 }
 
-Object.assign(window, { bench: { compare, show } });
+/** Milliseconds per drawn frame, waiting for the graphics chip to finish each one. */
+export async function speed(name: string, width: number, height: number, steps = 24) {
+  const lens = await lensFor(false, steps);
+  const scene = sceneOf(name ? ARRANGEMENTS[name] : []);
+  const pixel = new Float32Array(4);
+  const wait = () => {
+    const { gl } = lens.gpu;
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, pixel);
+  };
+  const times: number[] = [];
+  for (let i = 0; i < 12; i++) {
+    const t = performance.now();
+    lens.draw(scene, width, height);
+    wait();
+    times.push(performance.now() - t);
+  }
+  return middle(times);
+}
+
+Object.assign(window, { bench: { compare, show, speed } });
