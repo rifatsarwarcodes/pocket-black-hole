@@ -130,6 +130,29 @@ describe("holding a black hole", () => {
     expect(holders.items).toHaveLength(0);
   });
 
+  it("stays empty after a merger until the hand closes and opens again", () => {
+    const holders = new Holders();
+    let t = run(holders, 0, 0, 1);
+    holders.items[0].drop();
+    t = run(holders, 0, t, 1);
+    expect(holders.items[0].shadow).toBe(0);
+    t = run(holders, 1, t, 0.6);
+    run(holders, 0, t, 1.5);
+    expect(holders.items[0].shadow).toBeCloseTo(LARGEST, 3);
+  });
+
+  it("takes over a merged hole without a jump in size or place", () => {
+    const holders = new Holders();
+    const t = run(holders, 0.2, 0, 1);
+    const [holder] = holders.items;
+    holder.take(0.06, [0.1, 0.05, 0.5], t);
+    expect(holder.shadow).toBe(0.06);
+    expect(holder.at(t)[0]).toBeCloseTo(0.1, 6);
+    run(holders, 0.2, t, 1.5);
+    expect(holder.shadow).toBeCloseTo(0.06, 2);
+    expect(Math.abs(holder.at(t + 1.5)[0])).toBeLessThan(0.01);
+  });
+
   it("keeps two hands apart when the tracker swaps their order", () => {
     const holders = new Holders();
     const left = poseOf(photograph(model(0), [-0.15, 0, 0.5]), TAN);

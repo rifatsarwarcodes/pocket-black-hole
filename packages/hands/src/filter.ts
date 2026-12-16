@@ -52,6 +52,12 @@ export class Spring {
     this.stiffness = stiffness;
   }
 
+  /** Put it somewhere, at rest. */
+  set(value: number): void {
+    this.value = value;
+    this.velocity = 0;
+  }
+
   advance(target: number, dt: number): number {
     // Exact solution of the critically damped spring, so any step length is stable.
     const w = this.stiffness;

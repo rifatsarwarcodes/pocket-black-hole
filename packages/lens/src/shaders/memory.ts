@@ -82,3 +82,15 @@ void main() {
   outColor = vec4(c.rgb / max(c.a, 1e-3), 1.0);
   outRange = vec4(r.x / max(r.y, 1e-3), 0.0, 0.0, 1.0);
 }`;
+
+/** Fill the whole memory from a finished panorama. */
+export const RECALL = `${COMMON}
+uniform sampler2D around;
+uniform vec2 size;
+uniform float inverse;
+layout(location = 0) out vec4 color;
+layout(location = 1) out vec4 range;
+void main() {
+  color = vec4(textureLod(around, gl_FragCoord.xy / size, 0.0).rgb, 1.0);
+  range = vec4(inverse, 1.0, 0.0, 1.0);
+}`;

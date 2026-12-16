@@ -29,12 +29,24 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/mona-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@mediapipe/tasks-vision':
         specifier: 1.4.0
         version: 1.4.0
+      '@pocket/clip':
+        specifier: workspace:*
+        version: link:../../packages/clip
       '@pocket/gl':
         specifier: workspace:*
         version: link:../../packages/gl
+      '@pocket/hands':
+        specifier: workspace:*
+        version: link:../../packages/hands
+      '@pocket/heading':
+        specifier: workspace:*
+        version: link:../../packages/heading
       '@pocket/lens':
         specifier: workspace:*
         version: link:../../packages/lens
@@ -44,9 +56,6 @@ importers:
       '@pocket/spacetime':
         specifier: workspace:*
         version: link:../../packages/spacetime
-      mediabunny:
-        specifier: ^1.66.8
-        version: 1.66.8
     devDependencies:
       vite:
         specifier: ^8.4.4
@@ -176,6 +185,9 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource-variable/mona-sans@5.3.1':
+    resolution: {integrity: sha512-pPgji4uOmY32JI9zfn8C0mo/l6M0BohPoUkBzE7ZjrkEogAOYzNEBTCBNOnz7Jk2I+qtypDtuYIID+AQ34H87Q==}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -771,6 +783,8 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.6.11':
     optional: true
+
+  '@fontsource-variable/mona-sans@5.3.1': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 

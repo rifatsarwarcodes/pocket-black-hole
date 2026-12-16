@@ -9,12 +9,15 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.1",
     "@mediapipe/tasks-vision": "1.4.0",
+    "@pocket/clip": "workspace:*",
     "@pocket/gl": "workspace:*",
+    "@pocket/hands": "workspace:*",
+    "@pocket/heading": "workspace:*",
     "@pocket/lens": "workspace:*",
     "@pocket/roomsense": "workspace:*",
-    "@pocket/spacetime": "workspace:*",
-    "mediabunny": "^1.66.8"
+    "@pocket/spacetime": "workspace:*"
   },
   "devDependencies": {
     "vite": "^8.4.4"

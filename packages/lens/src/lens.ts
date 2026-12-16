@@ -11,7 +11,7 @@ import {
 } from "@pocket/spacetime";
 import { DEPTH, JOINTS, RULER } from "./shaders/depth.ts";
 import { lensShader, PLAIN, PRESENT } from "./shaders/lens.ts";
-import { GATHER, REMEMBER, SPREAD } from "./shaders/memory.ts";
+import { GATHER, RECALL, REMEMBER, SPREAD } from "./shaders/memory.ts";
 
 /** A picture from a camera, and how wide it sees. */
 export interface Picture {
@@ -222,6 +222,28 @@ export class Lens {
     depth.swap();
     if (this.netReady) this.remember(sized, common, scene);
     this.fresh = false;
+  }
+
+  /**
+   * Start out remembering a whole panorama, straight ahead in the middle, with everything in it
+   * `distance` metres away. Call after the first `look`.
+   */
+  recall(around: ImageBitmap, distance: number): void {
+    const { sized, gpu } = this;
+    if (!sized) return;
+    const texture = gpu.texture("srgb8", around.width, around.height, {
+      filter: "linear",
+      wrapS: "repeat",
+    });
+    gpu.upload(texture, around);
+    for (const s of [sized.memory.now, sized.memory.next]) {
+      this.pass("recall").draw(
+        s.target,
+        { size: [s.target.width, s.target.height], inverse: 1 / distance },
+        { around: texture },
+      );
+    }
+    gpu.free(texture);
   }
 
   /** Draw the bent room. `width` and `height` are the size of the picture to make. */
@@ -454,6 +476,7 @@ export class Lens {
       const source = {
         ruler: () => RULER,
         depth: () => DEPTH,
+        recall: () => RECALL,
         remember: () => REMEMBER,
         gather: () => GATHER,
         spread: () => SPREAD,
