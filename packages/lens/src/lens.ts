@@ -246,16 +246,33 @@ export class Lens {
     gpu.free(texture);
   }
 
+  /**
+   * Screen to picture. Cover the screen: cut off what does not fit rather than leave bars.
+   * Returns scale x, scale y, offset x, offset y.
+   */
+  private viewOf(aspect: number, mirror: boolean): [number, number, number, number] {
+    const [tx, ty] = this.sized?.tanHalf ?? [1, 1];
+    const own = tx / ty;
+    const sx = Math.min(1, aspect / own) * (mirror ? -1 : 1);
+    const sy = Math.min(1, own / aspect);
+    return [sx, sy, 0.5 - sx / 2, 0.5 - sy / 2];
+  }
+
+  /**
+   * The point one metre ahead that shows up at a place on the screen, given as a share of its
+   * width and height from the top left.
+   */
+  ahead(x: number, y: number, aspect: number, mirror: boolean): [number, number] {
+    const [tx, ty] = this.sized?.tanHalf ?? [1, 1];
+    const [sx, sy, ox, oy] = this.viewOf(aspect, mirror);
+    return [((x * sx + ox) * 2 - 1) * tx, ((y * sy + oy) * 2 - 1) * ty];
+  }
+
   /** Draw the bent room. `width` and `height` are the size of the picture to make. */
   draw(scene: Scene, width: number, height: number): void {
     const { sized, gpu } = this;
     if (!sized) return;
     const out = this.pictureOf(width, height);
-    const aspect = width / height;
-    const own = sized.tanHalf[0] / sized.tanHalf[1];
-    // Cover the screen: cut off what does not fit rather than leave bars.
-    const sx = Math.min(1, aspect / own) * (scene.mirror ? -1 : 1);
-    const sy = Math.min(1, own / aspect);
     const holes = scene.holes.filter((h) => h.mass > 1e-5);
     const name = holes.length === 0 ? "plain" : holes.length === 1 ? "solo" : "pair";
     const block = new Float32Array(8);
@@ -269,7 +286,7 @@ export class Lens {
         tanHalf: sized.tanHalf,
         world: scene.world,
         holes: block,
-        view: [sx, sy, 0.5 - sx / 2, 0.5 - sy / 2],
+        view: this.viewOf(width / height, scene.mirror),
         size: [width, height],
         sharpness: -0.5,
         flatWall: scene.flatWall ?? 0,
