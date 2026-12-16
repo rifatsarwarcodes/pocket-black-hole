@@ -15,21 +15,36 @@ export default defineConfig({
   timeout: ci ? 240_000 : 90_000,
   retries: ci ? 1 : 0,
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
-  use: {
-    browserName: "chromium",
-    channel: "chrome",
-    viewport: { width: 1280, height: 820 },
-    trace: "retain-on-failure",
-    permissions: ["camera"],
-    launchOptions: {
-      args: [
-        ...gpu,
-        "--use-fake-ui-for-media-stream",
-        "--use-fake-device-for-media-stream",
-        `--use-file-for-fake-video-capture=${FILM}`,
-      ],
+  use: { viewport: { width: 1280, height: 820 }, trace: "retain-on-failure" },
+  projects: [
+    {
+      name: "chrome",
+      use: {
+        browserName: "chromium",
+        channel: "chrome",
+        permissions: ["camera"],
+        launchOptions: {
+          args: [
+            ...gpu,
+            "--use-fake-ui-for-media-stream",
+            "--use-fake-device-for-media-stream",
+            `--use-file-for-fake-video-capture=${FILM}`,
+          ],
+        },
+      },
     },
-  },
+    // The engine of Safari. Here it has no stand-in for a camera, gets no mouse events on a canvas
+    // (an empty page gets none either), and needs a graphics chip.
+    ...(SOFT
+      ? []
+      : [
+          {
+            name: "webkit",
+            grepInvert: /camera|hands|start page/,
+            use: { browserName: "webkit" as const },
+          },
+        ]),
+  ],
   webServer: [
     {
       command: "pnpm --filter @pocket/bench exec vite",
