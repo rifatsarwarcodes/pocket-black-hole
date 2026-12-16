@@ -75,6 +75,8 @@ importers:
         specifier: workspace:*
         version: link:../spacetime
 
+  packages/heading: {}
+
   packages/lens:
     dependencies:
       '@pocket/gl':
