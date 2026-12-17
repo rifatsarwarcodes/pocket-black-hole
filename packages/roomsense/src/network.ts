@@ -25,6 +25,13 @@ export interface Feature {
   layers: number;
 }
 
+/**
+ * How feature maps are stored. The app uses "half": 16-bit floats take half the memory and every
+ * phone can blend them. Rounding then shifts the answer slightly on chips that really store 16
+ * bits. "full" keeps 32 bits and gives PyTorch's answer; the tests use it to check the layers.
+ */
+export type Precision = "half" | "full";
+
 interface Step {
   pass: Pass;
   target: Target;
@@ -153,6 +160,7 @@ export class RoomSense {
   readonly seen: Texture;
   private readonly gpu: Gpu;
   private readonly weights: Weights;
+  private readonly precision: Precision;
   private readonly steps: Step[] = [];
   private readonly passes = new Map<string, Pass>();
   private readonly owned: (Texture | Target)[] = [];
@@ -161,8 +169,24 @@ export class RoomSense {
   private cursor = 0;
 
   /** Width and height are those of the picture given to the network: multiples of 32. */
-  constructor(gpu: Gpu, weights: Weights, width: number, height: number) {
+  constructor(
+    gpu: Gpu,
+    weights: Weights,
+    width: number,
+    height: number,
+    precision: Precision = "half",
+  ) {
     if (width % 32 || height % 32) throw new GpuError("The network needs multiples of 32.");
+    if (
+      precision === "full" &&
+      !(
+        gpu.gl.getExtension("EXT_color_buffer_float") &&
+        gpu.gl.getExtension("OES_texture_float_linear")
+      )
+    ) {
+      throw new GpuError("This graphics chip cannot blend 32-bit float textures.");
+    }
+    this.precision = precision;
     this.gpu = gpu;
     this.weights = weights;
     this.width = width;
@@ -337,7 +361,8 @@ export class RoomSense {
   }
 
   private feature(width: number, height: number, layers: number): Feature {
-    const texture = this.gpu.texture("rgba16f", width, height, { layers, filter: "linear" });
+    const format = this.precision === "full" ? "rgba32f" : "rgba16f";
+    const texture = this.gpu.texture(format, width, height, { layers, filter: "linear" });
     this.owned.push(texture);
     return { texture, layers };
   }

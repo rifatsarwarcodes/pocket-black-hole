@@ -41,7 +41,7 @@ graphics and are tested without a browser.
 | --- | --- |
 | `spacetime` | Physics only. Every table it makes is checked against direct integration. |
 | `gl` | A thin layer over WebGL2. Nothing in it knows about black holes. |
-| `roomsense` | Same numbers as PyTorch, within rounding. |
+| `roomsense` | Same numbers as PyTorch. The app stores 16-bit floats, which shifts them by about half a percent of their range. |
 | `lens` | Given a picture, hands and holes, draws the bent room. Holds all graphics state. |
 | `hands` | Given joints, says who holds what. Holds no graphics state. |
 | `heading` | Given small grey pictures, says how the camera turned. |
@@ -63,7 +63,7 @@ looking for the room and not on following the curve.
 | --- | --- |
 | Unit tests | Orbits, tables, medium, mergers, hand pose, holding rules, heading, clip buffer, quality |
 | `e2e/optics` | The shader against exact integration through a known room |
-| `e2e/network` | The shader network against PyTorch |
+| `e2e/network` | The shader network against PyTorch, exactly in 32 bits and closely in the 16 the app uses |
 | `e2e/pictures` | Nothing by itself: it draws stills for a person to look at, kept with every run on GitHub |
 | `e2e/app` | Merging two holes, the privacy seal, hands holding holes, a clip that plays smoothly |
 
