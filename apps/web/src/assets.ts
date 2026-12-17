@@ -1,6 +1,9 @@
 import wasmLoader from "@mediapipe/tasks-vision/vision_wasm_internal.js?url";
 import wasmBinary from "@mediapipe/tasks-vision/vision_wasm_internal.wasm?url";
 
+/** Where one of the page's own files is. The site may live in a folder, not only at the root. */
+export const own = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+
 /** Everything the camera mode needs is fetched before the page cuts its own connection. */
 export interface TrackerFiles {
   loader: ArrayBuffer;
@@ -54,7 +57,7 @@ export async function loadTracker(progress: Progress): Promise<TrackerFiles> {
   const [loader, binary, model] = await Promise.all([
     fetchBytes(runtime.loader, count),
     fetchBytes(runtime.binary, count),
-    fetchBytes("/models/hand_landmarker.task", count),
+    fetchBytes(own("models/hand_landmarker.task"), count),
   ]);
   return { loader, binary, model };
 }

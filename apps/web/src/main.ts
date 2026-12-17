@@ -1,7 +1,7 @@
 import "@fontsource-variable/mona-sans/wdth.css";
 import "./style.css";
 import { readWeights } from "@pocket/roomsense";
-import { loadImage, loadTracker, type TrackerFiles } from "./assets.ts";
+import { loadImage, loadTracker, own, type TrackerFiles } from "./assets.ts";
 import { Camera, CameraError, type Facing } from "./camera.ts";
 import { HEADLINE, paintRoom, ROOM_TAN_HALF } from "./room.ts";
 import { seal } from "./seal.ts";
@@ -93,10 +93,10 @@ async function boot(): Promise<void> {
   const small = matchMedia("(max-width: 700px)").matches;
   const size = small ? "lite" : "base";
   const [photo, around, index, blob] = await Promise.all([
-    loadImage("/room/front.webp"),
-    loadImage("/room/around.webp"),
-    fetch(`/models/roomsense-${size}.json`).then((r) => r.json()),
-    fetch(`/models/roomsense-${size}.bin`).then((r) => r.arrayBuffer()),
+    loadImage(own("room/front.webp")),
+    loadImage(own("room/around.webp")),
+    fetch(own(`models/roomsense-${size}.json`)).then((r) => r.json()),
+    fetch(own(`models/roomsense-${size}.bin`)).then((r) => r.arrayBuffer()),
     document.fonts.load('800 100px "Mona Sans Variable"', HEADLINE),
   ]);
   const aspect = () => canvas.clientWidth / Math.max(1, canvas.clientHeight);
@@ -117,7 +117,7 @@ async function boot(): Promise<void> {
   setInterval(() => stage && panel.update(stage.status), 120);
   // Get the hand tracker while they play, so the camera opens at once.
   void fetchTracker().catch(() => {});
-  if (import.meta.env.PROD) navigator.serviceWorker?.register("/sw.js").catch(() => {});
+  if (import.meta.env.PROD) navigator.serviceWorker?.register(own("sw.js")).catch(() => {});
 }
 
 addEventListener("pointerdown", () => speaker.wake());

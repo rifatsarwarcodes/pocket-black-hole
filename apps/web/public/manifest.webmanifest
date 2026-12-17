@@ -1,9 +1,9 @@
 {
   "name": "Pocket Black Hole",
   "short_name": "Black Hole",
-  "start_url": "/",
+  "start_url": "./",
   "display": "fullscreen",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
