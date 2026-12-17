@@ -64,7 +64,7 @@ looking for the room and not on following the curve.
 | Unit tests | Orbits, tables, medium, mergers, hand pose, holding rules, heading, clip buffer, quality |
 | `e2e/optics` | The shader against exact integration through a known room |
 | `e2e/network` | The shader network against PyTorch, exactly in 32 bits and closely in the 16 the app uses |
-| `e2e/pictures` | Nothing by itself: it draws stills for a person to look at, kept with every run on GitHub |
+| `e2e/pictures` | Nothing by itself: it draws stills for a person to look at |
 | `e2e/app` | Merging two holes, the privacy seal, hands holding holes, a clip that plays smoothly |
 
 Everything except holding holes also runs without a graphics chip, which is how it runs on GitHub.

@@ -5,7 +5,7 @@ import { STILL } from "./setup.ts";
 
 /**
  * Pictures for people to look at. Numbers cannot tell whether a sleeve looks torn. Find them in
- * test-results/pictures, or among the files of a run on GitHub.
+ * test-results/pictures. GitHub keeps only those of the start page.
  */
 
 const file = (path: string) => readFileSync(new URL(path, import.meta.url));

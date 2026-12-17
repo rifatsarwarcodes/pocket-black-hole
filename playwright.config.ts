@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { SOFT } from "./e2e/browser.ts";
+import { FOLDER, SOFT } from "./e2e/browser.ts";
 import { FILM } from "./e2e/setup.ts";
 
 const ci = Boolean(process.env.CI);
@@ -60,7 +60,7 @@ export default defineConfig({
     },
     {
       // The built app, because only that one carries the security policy.
-      command: "pnpm --filter @pocket/web build && pnpm --filter @pocket/web preview --port 4173",
+      command: `pnpm --filter @pocket/web build && pnpm --filter @pocket/web preview --port 4173 --base ${FOLDER}`,
       port: 4173,
       reuseExistingServer: !ci,
     },

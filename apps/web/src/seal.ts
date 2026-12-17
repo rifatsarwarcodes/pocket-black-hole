@@ -1,3 +1,5 @@
+import { own } from "./assets.ts";
+
 /**
  * The page cuts itself off from the network before the camera opens.
  *
@@ -53,7 +55,7 @@ export async function seal(): Promise<SealState> {
 /** Do not assume the lock works. Try the door. */
 async function canReachServer(): Promise<boolean> {
   try {
-    await fetch(`/icon.svg?${Date.now()}`, { cache: "no-store" });
+    await fetch(`${own("icon.svg")}?${Date.now()}`, { cache: "no-store" });
     return true;
   } catch {
     return false;

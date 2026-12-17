@@ -31,6 +31,8 @@ What it cannot cover:
   does that, and you would see it happen.
 - The browser itself may check whether the page's offline copy is still current. That request is for a
   fixed file and carries nothing.
+- Loading the page is an ordinary visit. The public site is on GitHub Pages, so GitHub sees the address
+  you connect from, as with any website. That is before the camera opens and contains no picture.
 - Browser extensions and the operating system are outside any page's control.
 
 ## What is kept
