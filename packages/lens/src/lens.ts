@@ -79,7 +79,7 @@ const GUESS_WIDTH = 256;
  */
 const USUAL_SCALE = 1.05;
 /** 1 / distance of the farthest thing in view = first + second x the network's reading there. */
-const FAR_LINE = [0.125, 1.5];
+const FAR_LINE = [0.1, 2];
 
 interface Surface {
   textures: Texture[];
