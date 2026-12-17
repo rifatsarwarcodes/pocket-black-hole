@@ -1,0 +1,12 @@
+{
+  "name": "@pocket/lens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@pocket/gl": "workspace:*",
+    "@pocket/roomsense": "workspace:*",
+    "@pocket/spacetime": "workspace:*"
+  }
+}

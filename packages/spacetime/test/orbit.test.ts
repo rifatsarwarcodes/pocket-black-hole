@@ -8,6 +8,7 @@ import {
   index,
   orbitPoint,
   orbitTable,
+  plungeSweep,
   readTable,
   toIsotropic,
   turningPoint,
@@ -58,6 +59,22 @@ describe("one black hole", () => {
       const across = v.rho * (w.angle - u.angle);
       const sine = across / Math.hypot(across, w.rho - u.rho);
       expect(Math.abs((index(v.rho) * v.rho * sine) / b - 1)).toBeLessThan(1e-5);
+    }
+  });
+});
+
+describe("light that falls in", () => {
+  it("sweeps the angle a fine step-by-step integration gives", () => {
+    for (const b of [1, 4, 5.19]) {
+      for (const u of [0.1, 1 / 3, 0.36, 0.5]) {
+        let sum = 0;
+        const n = 400_000;
+        for (let i = 0; i < n; i++) {
+          const x = ((i + 0.5) / n) * u;
+          sum += u / n / Math.sqrt(1 - b * b * x * x * (1 - 2 * x));
+        }
+        expect(Math.abs(plungeSweep(b, u) / sum - 1)).toBeLessThan(1e-6);
+      }
     }
   });
 });

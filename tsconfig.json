@@ -16,5 +16,14 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "apps/*/test", "*.ts"]
+  "include": [
+    "e2e",
+    "bench/src",
+    "bench/*.ts",
+    "packages/*/src",
+    "packages/*/test",
+    "apps/*/src",
+    "apps/*/test",
+    "*.ts"
+  ]
 }

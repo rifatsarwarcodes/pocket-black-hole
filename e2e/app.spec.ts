@@ -1,0 +1,134 @@
+import { APP, expect, line, SOFT, test } from "./browser.ts";
+
+test("two holes on the start page fall into each other", async ({ page }) => {
+  await page.goto(APP);
+  await expect(line(page)).toContainText("This one weighs");
+  const box = await page.locator("#view").boundingBox();
+  if (!box) throw new Error("There is no view.");
+  const at = (x: number) => [box.x + box.width * x, box.y + box.height * 0.55] as const;
+  await page.mouse.move(...at(0.39));
+  await page.waitForTimeout(400);
+  await page.mouse.click(...at(0.39));
+  await page.mouse.move(...at(0.7), { steps: 4 });
+  await expect(line(page)).toContainText("Now move yours close", { timeout: 20_000 });
+  await page.mouse.move(...at(0.44), { steps: 8 });
+  await expect(line(page)).toContainText(/Merged|Too close/, { timeout: 60_000 });
+  await expect(line(page)).toContainText("left as gravitational waves", { timeout: 60_000 });
+});
+
+test("once the camera is open nothing leaves the page", async ({ page }) => {
+  // Chrome also reports requests it refused, so count those that were let through.
+  const asked: string[] = [];
+  page.context().on("requestfinished", (r) => asked.push(r.url()));
+  await page.goto(APP);
+  await expect(line(page)).toContainText("This one weighs");
+  await page.getByRole("button", { name: /camera/i }).click();
+  await expect(page.locator(".note")).toContainText("has cut its own connection");
+  const opened = asked.length;
+  // Every way out that a page has.
+  const ways = await page.evaluate(async () => {
+    const out: Record<string, string> = {};
+    const url = `${location.origin}/icon.svg`;
+    const settle = (load: (ok: () => void, no: () => void) => void) =>
+      new Promise<string>((done) => {
+        load(
+          () => done("open"),
+          () => done("shut"),
+        );
+        setTimeout(() => done("shut"), 1500);
+      });
+    out.fetch = await settle((ok, no) => void fetch(url).then(ok, no));
+    out.image = await settle((ok, no) => {
+      const image = new Image();
+      image.onload = ok;
+      image.onerror = no;
+      image.src = url;
+    });
+    out.socket = await settle((ok, no) => {
+      try {
+        const socket = new WebSocket(url.replace("http", "ws"));
+        socket.onopen = ok;
+        socket.onerror = no;
+      } catch {
+        no();
+      }
+    });
+    out.script = await settle((ok, no) => {
+      const script = document.createElement("script");
+      script.onload = ok;
+      script.onerror = no;
+      script.src = "/sw.js";
+      document.head.append(script);
+    });
+    out.style = await settle((ok, no) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.onload = ok;
+      link.onerror = no;
+      link.href = url;
+      document.head.append(link);
+    });
+    out.peer = typeof RTCPeerConnection === "undefined" ? "shut" : "open";
+    navigator.sendBeacon(url, "x");
+    return out;
+  });
+  expect(new Set(Object.values(ways))).toEqual(new Set(["shut"]));
+  await page.waitForTimeout(3000);
+  const own = new URL(APP).origin;
+  expect(asked.filter((u) => !u.startsWith(own) && !u.startsWith(`blob:${own}`))).toEqual([]);
+  expect(asked.slice(opened).filter((u) => !u.startsWith("blob:"))).toEqual([]);
+});
+
+test("hands hold holes, and the clip runs smoothly", async ({ page }) => {
+  test.skip(SOFT, "Without a graphics chip the tracker sees about one picture a second.");
+  await page.goto(APP);
+  await expect(line(page)).toContainText("This one weighs");
+  await page.getByRole("button", { name: /camera/i }).click();
+  await expect(line(page)).toContainText(/holding|in two hands/, { timeout: 60_000 });
+
+  const shutter = page.locator(".shutter");
+  await expect(shutter).toHaveAttribute("aria-label", /Save the last [4-9]/, { timeout: 60_000 });
+  await shutter.click();
+  const video = page.locator(".sheet video");
+  await expect(video).toBeVisible({ timeout: 20_000 });
+  const clip = await video.evaluate(async (v: HTMLVideoElement) => {
+    v.muted = true;
+    v.loop = false;
+    v.pause();
+    v.currentTime = 0;
+    const times: number[] = [];
+    const watch = (_: number, meta: { mediaTime: number }) => {
+      times.push(meta.mediaTime);
+      v.requestVideoFrameCallback(watch);
+    };
+    v.requestVideoFrameCallback(watch);
+    await v.play();
+    await new Promise((done) => setTimeout(done, 3000));
+    return { seconds: v.duration, width: v.videoWidth, last: Math.max(...times), n: times.length };
+  });
+  expect(clip.seconds).toBeGreaterThan(3);
+  expect(clip.width).toBeGreaterThan(400);
+  // A frozen clip would show one picture and then nothing new.
+  expect(clip.n).toBeGreaterThan(45);
+});
+
+test("the camera stays off if the page cannot be sealed", async ({ page }) => {
+  await page.addInitScript(() => {
+    // A browser that ignores policies added by scripts.
+    const append = Element.prototype.append;
+    Element.prototype.append = function (...nodes) {
+      const kept = nodes.filter((n) => !(n instanceof HTMLMetaElement));
+      append.apply(this, kept);
+    };
+    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (want) => {
+      document.documentElement.dataset.asked = "yes";
+      return ask(want);
+    };
+  });
+  await page.goto(APP);
+  await expect(line(page)).toContainText("This one weighs");
+  await page.getByRole("button", { name: /camera/i }).click();
+  await expect(line(page)).toContainText("the camera stays off", { timeout: 30_000 });
+  await expect(page.locator("html")).not.toHaveAttribute("data-asked", "yes");
+});
