@@ -47,7 +47,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "pnpm --filter @pocket/bench exec vite",
+      // Built too: the development server reloads the page when a source file changes.
+      command:
+        "pnpm --filter @pocket/bench exec vite build && pnpm --filter @pocket/bench exec vite preview --port 5199",
       port: 5199,
       reuseExistingServer: !ci,
     },
