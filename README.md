@@ -47,7 +47,16 @@ is mostly light from places the camera cannot see.
 
 That test uses perfect depth. With a real camera the depth network is the weak link:
 
-<!-- network -->
+| Error on 654 real rooms, in 1 / metres | Large network | Small network |
+| --- | --- | --- |
+| One flat wall, at the best possible distance | 0.160 | 0.160 |
+| This project, no hand in view | 0.110 | 0.114 |
+| This project, with a hand to measure by | 0.098 | 0.108 |
+
+The rooms are the NYU Depth V2 test set, which the network never saw. The hand was played by a nearby
+patch of known distance, since nobody holds up a hand in those pictures. In plain terms, distances are
+off by about 20% on average. Errors are given in 1 / metres because that is what decides how far light
+is moved on screen. Phones narrower than 700 pixels get the small network.
 
 Drawing one picture at 1280 x 720 takes 4 ms with one hole and 5 ms with two on an Apple M4. On
 slower devices the page traces fewer pixels to stay smooth.

@@ -11,5 +11,9 @@ weighs under 2 MB and its output is already a texture.
 **Alternatives.** Indoor models that give metres directly state no licence for their weights. WebXR
 depth exists only in Chrome on some Android phones.
 
-**Cost.** Depth has no absolute scale. Your hand and the far wall supply it (see `RULER` in
-`packages/lens`), which is the weakest part of the picture.
+**Result.** With scale and shift fitted to the truth, distances are off by 12.5% (large) and 13.9% (small),
+against 7.2% for the teacher, on 654 NYU rooms. With only what the page can know, it is 21% and 22%.
+
+**Cost.** Depth has no absolute scale. Your hand supplies one known distance. The second is the far end of the
+room, judged from the network's own reading there by a rule tuned on 600 other rooms (see `RULER` in
+`packages/lens` and `training/calibrate.py`). That gap between 12.5% and 21% is what a better ruler could win.
