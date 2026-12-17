@@ -8,7 +8,7 @@ together, and they spiral in and merge.
 It runs in a browser on your own device. The camera picture never leaves it, and the page proves
 that by cutting its own connection before the camera opens.
 
-<!-- screenshot -->
+![The start page: a painted headline on the wall of an old laboratory, bent into a ring around a black hole](docs/media/start.webp)
 
 ## What is new here
 
@@ -25,6 +25,9 @@ while the wall three metres behind it should wrap into a full ring.
 3. **The room behind you.** Near the hole you see light from the sides and from behind. The page
    remembers everything the camera has seen so far and fills the rest by guessing. The **Light
    sources** button colours the picture so you can tell which is which.
+
+   ![The same room in grey, with a blue ring around the hole marking light from parts of the room the camera saw earlier](docs/media/sources.webp)
+
 4. **The hole sits still in your hand.** Each picture is shown together with the hand measured in
    that same picture, so the hole does not trail behind.
 5. **The last 12 seconds are always ready to save.** Both hands may be busy, so you choose the moment
