@@ -7,7 +7,8 @@ permissions:
 
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  # Never stop halfway through publishing.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -26,14 +27,31 @@ jobs:
       - name: Optics, network, seal and merger in a real browser, drawn by the processor
         run: pnpm e2e
       - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright
-          path: playwright-report
-          retention-days: 7
-      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pictures
-          path: test-results/pictures
+          # Anyone can download these. The other pictures and the report show a test photo that is
+          # not ours to hand out; run the tests yourself to see them.
+          path: |
+            test-results/pictures/start.png
+            test-results/pictures/sources.png
           retention-days: 7
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          # The very build the browser tests just used.
+          path: apps/web/dist
+
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
