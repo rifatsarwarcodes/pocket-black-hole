@@ -113,6 +113,23 @@ void main() {
   float inverse = noNet > 0.5 ? 0.4 : clamp(raw.x * line.x + line.y, 0.05, 6.0);
   float person = noNet > 0.5 ? 0.0 : 1.0 / (1.0 + exp(-raw.y));
 
+  // The hand is drawn at its measured distance, the arm at an estimated one, and a gap between
+  // them would show as a cut through the wrist. So let the arm start where the hand ends.
+  vec2 here1 = (uv * 2.0 - 1.0) * tanHalf;
+  for (int h = 0; h < hands && noNet < 0.5; h++) {
+    vec4 wrist = joints[h * ${JOINTS}];
+    vec4 knuckle = joints[h * ${JOINTS} + 9];
+    vec2 pw = wrist.xy / wrist.z;
+    float palm = max(length(knuckle.xy / knuckle.z - pw), 0.02);
+    float near = 1.0 - smoothstep(0.6, 2.6, length(here1 - pw) / palm);
+    if (near <= 0.0) continue;
+    float seen1 = textureLod(net, vec3(pw / tanHalf * 0.5 + 0.5, 0.0), 0.0).r;
+    // Only what the network puts at the wrist's own depth: the arm, not a face behind it.
+    float same = 1.0 - smoothstep(0.08, 0.2, abs(raw.x - seen1) / max(seen1, 0.05));
+    float miss = 1.0 / wrist.z - (seen1 * line.x + line.y);
+    inverse = clamp(inverse + miss * near * same * person, 0.05, 6.0);
+  }
+
   vec4 old = textureLod(before, uv, 0.0);
   float jump = abs(old.r - inverse) / max(inverse, 0.1);
   float hold = keep * (1.0 - smoothstep(0.1, 0.4, jump));
