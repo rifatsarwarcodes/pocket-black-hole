@@ -1,2 +1,2 @@
-export { type Feature, RoomSense } from "./network.ts";
+export { type Feature, type Precision, RoomSense } from "./network.ts";
 export { readWeights, type Weights } from "./weights.ts";
