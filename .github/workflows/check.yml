@@ -31,3 +31,9 @@ jobs:
           name: playwright
           path: playwright-report
           retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: test-results/pictures
+          retention-days: 7

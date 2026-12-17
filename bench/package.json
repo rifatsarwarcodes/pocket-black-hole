@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@pocket/gl": "workspace:*",
+    "@pocket/hands": "workspace:*",
     "@pocket/lens": "workspace:*",
     "@pocket/roomsense": "workspace:*",
     "@pocket/spacetime": "workspace:*"

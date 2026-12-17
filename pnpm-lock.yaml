@@ -66,6 +66,9 @@ importers:
       '@pocket/gl':
         specifier: workspace:*
         version: link:../packages/gl
+      '@pocket/hands':
+        specifier: workspace:*
+        version: link:../packages/hands
       '@pocket/lens':
         specifier: workspace:*
         version: link:../packages/lens

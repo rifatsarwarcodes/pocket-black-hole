@@ -8,14 +8,20 @@ const PHOTO = "https://storage.googleapis.com/mediapipe-tasks/hand_landmarker/wo
 /** Chrome plays this in a loop in place of a camera. */
 export const FILM = new URL("./.cache/hands.y4m", import.meta.url).pathname;
 
+/** The photo itself, for stills. */
+export const STILL = new URL("./.cache/hands.jpg", import.meta.url).pathname;
+
 const WIDTH = 1280;
 const HEIGHT = 720;
 
 export default async function setup(): Promise<void> {
-  if (existsSync(FILM)) return;
+  if (existsSync(FILM) && existsSync(STILL)) return;
   const response = await fetch(PHOTO);
   if (!response.ok) throw new Error(`The test photo did not load: ${response.status}.`);
-  const photo = Buffer.from(await response.arrayBuffer()).toString("base64");
+  const bytes = Buffer.from(await response.arrayBuffer());
+  const photo = bytes.toString("base64");
+  await mkdir(new URL("./.cache/", import.meta.url), { recursive: true });
+  await writeFile(STILL, bytes);
 
   // Chrome refuses many JPEGs as a camera, so let it decode the photo and write plain video.
   const browser = await chromium.launch({ channel: "chrome" });
@@ -58,6 +64,5 @@ export default async function setup(): Promise<void> {
 
   const frame = Buffer.concat([Buffer.from("FRAME\n"), Buffer.from(planes, "base64")]);
   const header = Buffer.from(`YUV4MPEG2 W${WIDTH} H${HEIGHT} F30:1 Ip A1:1 C420jpeg\n`);
-  await mkdir(new URL("./.cache/", import.meta.url), { recursive: true });
   await writeFile(FILM, Buffer.concat([header, frame, frame, frame, frame]));
 }

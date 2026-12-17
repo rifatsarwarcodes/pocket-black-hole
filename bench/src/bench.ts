@@ -1,3 +1,4 @@
+import { fleshOf, Holders, poseOf, type TrackedHand } from "@pocket/hands";
 import { Lens, type Scene, UPRIGHT } from "@pocket/lens";
 import { RoomSense, readWeights } from "@pocket/roomsense";
 import { type Hole, massOfShadow, type Vec3 } from "@pocket/spacetime";
@@ -179,4 +180,66 @@ export async function look(size: "base" | "lite", picture: string, index: object
   return { result, parameters: net.parameters, passes: net.length };
 }
 
-Object.assign(window, { bench: { compare, look, show, speed } });
+export interface Recorded {
+  left: boolean;
+  score: number;
+  points: number[];
+  shape: number[];
+}
+
+/**
+ * One still of a photo with a hole in every hand, made the way the app makes it: estimated depth,
+ * the hand as ruler, the holder's own idea of where a hole floats. Needs no camera and no hurry.
+ */
+export async function hold(
+  photo: string,
+  hands: Recorded[],
+  index: object,
+  blob: string,
+  more: Partial<Scene> = {},
+): Promise<string> {
+  const [width, height, tanHalf] = [720, 1280, 0.66];
+  const image = await createImageBitmap(await (await fetch(photo)).blob());
+  const paper = new OffscreenCanvas(width, height);
+  const pen = paper.getContext("2d") as OffscreenCanvasRenderingContext2D;
+  pen.fillStyle = "#6d7a70";
+  pen.fillRect(0, 0, width, height);
+  const tall = (image.height * width) / image.width;
+  pen.drawImage(image, 0, (height - tall) / 2, width, tall);
+  const picture = { source: await createImageBitmap(paper), width, height, tanHalf };
+
+  const tracked: TrackedHand[] = hands.map((h) => ({
+    ...h,
+    points: Float32Array.from(h.points),
+    shape: Float32Array.from(h.shape),
+  }));
+  const poses = tracked.flatMap((h) => poseOf(h, [(tanHalf * width) / height, tanHalf]) ?? []);
+  const holders = new Holders();
+  let time = 0;
+  for (let i = 0; i < 90; i++) {
+    time = i / 30;
+    holders.update(poses, time);
+    holders.advance(time, 1 / 30);
+  }
+  const holes = holders.items.map((h) => ({ at: h.at(time), mass: h.mass }));
+  const scene = sceneOf(holes, {
+    hands: poses.map((p) => ({ joints: fleshOf(p) })),
+    mirror: true,
+    ...more,
+  });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const lens = new Lens(canvas);
+  lens.look(picture, scene);
+  const bytes = await (await fetch(`data:application/octet-stream;base64,${blob}`)).arrayBuffer();
+  const weights = readWeights(index as Parameters<typeof readWeights>[0], bytes);
+  lens.attach(new RoomSense(lens.gpu, weights, 160, 256));
+  for (let i = 0; i < 10; i++) lens.look(picture, scene);
+  lens.draw(scene, width, height);
+  lens.present(scene);
+  return canvas.toDataURL("image/png");
+}
+
+Object.assign(window, { bench: { compare, hold, look, show, speed } });
