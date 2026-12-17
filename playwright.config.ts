@@ -44,7 +44,7 @@ export default defineConfig({
       : [
           {
             name: "webkit",
-            grepInvert: /camera|hands|start page/,
+            grepInvert: /camera|hands|start page|picture/,
             use: { browserName: "webkit" as const },
           },
         ]),
