@@ -73,10 +73,13 @@ export const UPRIGHT = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
 const FULL: LensOptions = { steps: 26, depthSize: 384, memorySize: 2048, probe: false };
 const GUESS_WIDTH = 256;
-/** Network output of about this much per (1/metre) in an ordinary room. */
-const USUAL_SCALE = 1.6;
-/** An ordinary room ends about three metres away. */
-const FAR_INVERSE = 0.3;
+/**
+ * What the network's numbers mean in ordinary rooms, for when there is nothing to measure by.
+ * Chosen on 600 rooms by training/calibrate.py.
+ */
+const USUAL_SCALE = 1.05;
+/** 1 / distance of the farthest thing in view = first + second x the network's reading there. */
+const FAR_LINE = [0.125, 1.5];
 
 interface Surface {
   textures: Texture[];
@@ -186,7 +189,7 @@ export class Lens {
           ...common,
           palm: uvs,
           palmInverse: inverse,
-          farInverse: FAR_INVERSE,
+          farLine: FAR_LINE,
           usual: USUAL_SCALE,
           pace: 0.12,
         },

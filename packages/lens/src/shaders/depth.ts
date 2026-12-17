@@ -41,7 +41,7 @@ uniform sampler2DArray net;
 uniform sampler2D before;
 uniform vec2 palm[6];
 uniform float palmInverse;   // 1 / metres, or 0 when no hand is in view
-uniform float farInverse;
+uniform vec2 farLine;         // what the network's far reading means in 1 / metres
 uniform float usual;         // scale to start from
 uniform float pace;
 out vec4 state;
@@ -56,6 +56,7 @@ void main() {
     }
   }
   far = old.a > 0.0 ? mix(old.b, far, pace) : far;
+  float farInverse = clamp(farLine.x + farLine.y * far, 0.1, 0.8);
   float scale = old.a > 0.0 ? old.r : usual;
   if (palmInverse > 0.0) {
     float seen = 0.0;

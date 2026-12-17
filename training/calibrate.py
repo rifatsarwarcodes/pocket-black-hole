@@ -1,8 +1,9 @@
 """Turn RoomSense's unscaled output into metres the way the page does, and measure how well it works.
 
-The page knows one true distance, that of the hand, and assumes how far away the farthest thing in view
-is. Here the hand is played by a near patch of the room whose distance the depth camera measured. The
-two assumed constants are chosen on NYU training rooms. Errors are reported on NYU test rooms.
+The page knows one true distance, that of the hand. It needs a second one, and gets it by judging how far
+away the farthest thing in view is: a typical value, corrected by what the network itself says about it.
+Here the hand is played by a near patch of the room whose distance the depth camera measured. The
+constants are chosen on NYU training rooms. Errors are reported on NYU test rooms.
 
 Runs on Kaggle, without a GPU, after train.py, whose output it reads:  python submit.py --calibrate
 """
@@ -62,21 +63,22 @@ def anchors(room, rng, n=4):
             yield float(np.median(p[box])), float(np.median(t[box]))
 
 
-def metric(room, far_inverse, usual, anchor=None):
-    """What the ruler shader does."""
+def metric(room, line, usual, anchor=None):
+    """What the ruler shader does. `line` turns the network's far reading into 1 / metres."""
     p, _, _, far = room
+    far_inverse = np.clip(line[0] + line[1] * far, 0.1, 0.8)
     scale = usual
     if anchor:
         scale = np.clip((anchor[1] - far_inverse) / max(anchor[0] - far, 0.05), usual * 0.2, usual * 5)
     return np.clip(p * scale + far_inverse - scale * far, 0.05, 6)
 
 
-def errors(rooms_, far_inverse, usual, held, rng):
+def errors(rooms_, line, usual, held, rng):
     inverse, relative = [], []
     for room in rooms_:
         _, t, good, _ = room
         for anchor in anchors(room, rng) if held else [None]:
-            m = metric(room, far_inverse, usual, anchor)
+            m = metric(room, line, usual, anchor)
             inverse.append(np.abs(m - t)[good].mean())
             relative.append((np.abs(1 / m - 1 / t) * t)[good].mean())
     return float(np.mean(inverse)), float(np.mean(relative))
@@ -95,21 +97,20 @@ for size in ("base", "lite"):
     train, test = look(model, "train", 600), look(model, "test", 654)
     slopes = [np.polyfit(p[good], t[good], 1)[0] for p, t, good, _ in train]
     usual = float(np.median(slopes))
-    tries = {f: errors(train, f, usual, True, np.random.default_rng(1))[0] for f in np.arange(0.05, 0.6, 0.025)}
-    best = min(tries, key=tries.get)
-    alone = {f: errors(train, f, usual, False, None)[0] for f in tries}
-    best_alone = min(alone, key=alone.get)
+    fixed = {(c, 0.0): errors(train, (c, 0.0), usual, True, np.random.default_rng(1))[0] for c in np.arange(0.1, 0.5, 0.025)}
+    lines = {(c, k): errors(train, (c, k), usual, True, np.random.default_rng(1))[0] for c in np.arange(-0.3, 0.35, 0.025) for k in np.arange(0, 4.1, 0.25)}
+    best_fixed, best = min(fixed, key=fixed.get), min(lines, key=lines.get)
     walls = {f: flat(train, f) for f in np.arange(0.1, 1, 0.05)}
     wall = min(walls, key=walls.get)
     report[size] = {
         "rooms": [len(train), len(test)],
         "usual_scale": usual,
         "usual_scale_spread": [float(np.quantile(slopes, q)) for q in (0.1, 0.9)],
-        "far_inverse": float(best),
-        "far_inverse_without_hand": float(best_alone),
+        "far_line": [float(v) for v in best],
+        "far_fixed": float(best_fixed[0]),
         "test_with_hand": errors(test, best, usual, True, np.random.default_rng(2)),
-        "test_without_hand": errors(test, best_alone, usual, False, None),
-        "test_first_guess_with_hand": errors(test, 0.3, 1.6, True, np.random.default_rng(2)),
+        "test_without_hand": errors(test, best, usual, False, None),
+        "test_fixed_far_with_hand": errors(test, best_fixed, usual, True, np.random.default_rng(2)),
         "test_best_flat_wall": flat(test, wall),
     }
     print(size, json.dumps(report[size], indent=1), flush=True)
