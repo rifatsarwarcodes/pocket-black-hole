@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { hold, Recorded } from "../bench/src/bench.ts";
-import { APP, BENCH, expect, line, test } from "./browser.ts";
+import { APP, BENCH, expect, line, SOFT, test } from "./browser.ts";
 import { STILL } from "./setup.ts";
 
 /**
@@ -57,9 +57,9 @@ for (const size of ["base", "lite"] as const) {
 test("picture: the start page", async ({ page }) => {
   const save = (name: string) =>
     page.screenshot({ path: new URL(`${name}.png`, folder).pathname, timeout: 120_000 });
-  await page.setViewportSize({ width: 1200, height: 760 });
+  if (!SOFT) await page.setViewportSize({ width: 1200, height: 760 });
   await page.goto(APP);
-  await expect(line(page)).toContainText("This one weighs", { timeout: 60_000 });
+  await expect(line(page)).toContainText("This one weighs");
   await page.waitForTimeout(8000);
   await save("start");
   await page.getByRole("button", { name: "Light sources" }).click({ timeout: 60_000 });

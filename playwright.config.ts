@@ -13,6 +13,7 @@ export default defineConfig({
   // One graphics chip, so one test at a time.
   workers: 1,
   timeout: ci ? 240_000 : 90_000,
+  expect: { timeout: SOFT ? 90_000 : 5_000 },
   retries: ci ? 1 : 0,
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
