@@ -8,6 +8,8 @@ together, and they spiral in and merge.
 It runs in a browser on your own device. The camera picture never leaves it, and the page proves
 that by cutting its own connection before the camera opens.
 
+**[Try it](https://rifatsarwarcodes.github.io/pocket-black-hole/)** with a camera and a hand.
+
 ![The start page: a painted headline on the wall of an old laboratory, bent into a ring around a black hole](docs/media/start.webp)
 
 ## What is new here
