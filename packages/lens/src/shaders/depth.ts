@@ -120,8 +120,11 @@ void main() {
     vec4 wrist = joints[h * ${JOINTS}];
     vec4 knuckle = joints[h * ${JOINTS} + 9];
     vec2 pw = wrist.xy / wrist.z;
-    float palm = max(length(knuckle.xy / knuckle.z - pw), 0.02);
+    vec2 up = knuckle.xy / knuckle.z - pw;
+    float palm = max(length(up), 0.02);
     float near = 1.0 - smoothstep(0.6, 2.6, length(here1 - pw) / palm);
+    // Arm side of the wrist only. The fingers have distances of their own.
+    near *= 1.0 - smoothstep(0.0, 0.4, dot(here1 - pw, up) / (palm * palm));
     if (near <= 0.0) continue;
     float seen1 = textureLod(net, vec3(pw / tanHalf * 0.5 + 0.5, 0.0), 0.0).r;
     // Only what the network puts at the wrist's own depth: the arm, not a face behind it.
