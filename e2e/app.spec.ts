@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { ALL_FORMATS, BufferSource, EncodedPacketSink, Input } from "mediabunny";
 import { APP, expect, line, SOFT, test } from "./browser.ts";
 
 test("two holes on the start page fall into each other", async ({ page }) => {
@@ -91,25 +93,25 @@ test("hands hold holes, and the clip runs smoothly", async ({ page }) => {
   await shutter.click();
   const video = page.locator(".sheet video");
   await expect(video).toBeVisible({ timeout: 20_000 });
-  const clip = await video.evaluate(async (v: HTMLVideoElement) => {
-    v.muted = true;
-    v.loop = false;
-    v.pause();
-    v.currentTime = 0;
-    const times: number[] = [];
-    const watch = (_: number, meta: { mediaTime: number }) => {
-      times.push(meta.mediaTime);
-      v.requestVideoFrameCallback(watch);
-    };
-    v.requestVideoFrameCallback(watch);
-    await v.play();
-    await new Promise((done) => setTimeout(done, 3000));
-    return { seconds: v.duration, width: v.videoWidth, last: Math.max(...times), n: times.length };
-  });
-  expect(clip.seconds).toBeGreaterThan(3);
-  expect(clip.width).toBeGreaterThan(400);
-  // A frozen clip would show one picture and then nothing new.
-  expect(clip.n).toBeGreaterThan(45);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth))
+    .toBeGreaterThan(400);
+
+  // Judge the file, not the player: how smoothly it plays depends on what else the computer does.
+  const saving = page.waitForEvent("download");
+  await page.getByText("Save video").click();
+  const bytes = await readFile(await (await saving).path());
+  const input = new Input({ formats: ALL_FORMATS, source: new BufferSource(bytes) });
+  const track = await input.getPrimaryVideoTrack();
+  if (!track) throw new Error("The clip has no picture.");
+  const times: number[] = [];
+  for await (const packet of new EncodedPacketSink(track).packets()) times.push(packet.timestamp);
+  const gaps = times.slice(1).map((t, i) => t - times[i]);
+  expect(times.length).toBeGreaterThan(60);
+  // Pictures may be dropped on a busy computer, but the clip must never stand still.
+  expect(Math.max(...gaps)).toBeLessThan(0.5);
+  const typical = gaps.sort((x, y) => x - y)[Math.floor(gaps.length / 2)];
+  expect(typical).toBeLessThan(0.06);
 });
 
 test("the camera stays off if the page cannot be sealed", async ({ page }) => {
