@@ -15,7 +15,11 @@ export default defineConfig({
   timeout: ci ? 240_000 : 90_000,
   retries: ci ? 1 : 0,
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
-  use: { viewport: { width: 1280, height: 820 }, trace: "retain-on-failure" },
+  use: {
+    // Without a graphics chip a full-size picture takes seconds.
+    viewport: SOFT ? { width: 480, height: 400 } : { width: 1280, height: 820 },
+    trace: "retain-on-failure",
+  },
   projects: [
     {
       name: "chrome",

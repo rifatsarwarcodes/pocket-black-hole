@@ -3,14 +3,17 @@ import { APP, expect, line, SOFT, test } from "./browser.ts";
 test("two holes on the start page fall into each other", async ({ page }) => {
   await page.goto(APP);
   await expect(line(page)).toContainText("This one weighs");
-  await page.mouse.move(500, 400);
+  const box = await page.locator("#view").boundingBox();
+  if (!box) throw new Error("There is no view.");
+  const at = (x: number) => [box.x + box.width * x, box.y + box.height * 0.55] as const;
+  await page.mouse.move(...at(0.39));
   await page.waitForTimeout(400);
-  await page.mouse.click(500, 400);
-  await page.mouse.move(900, 400, { steps: 8 });
-  await expect(line(page)).toContainText("Now move yours close");
-  await page.mouse.move(560, 400, { steps: 20 });
-  await expect(line(page)).toContainText(/Merged|Too close/, { timeout: 20_000 });
-  await expect(line(page)).toContainText("left as gravitational waves", { timeout: 30_000 });
+  await page.mouse.click(...at(0.39));
+  await page.mouse.move(...at(0.7), { steps: 4 });
+  await expect(line(page)).toContainText("Now move yours close", { timeout: 20_000 });
+  await page.mouse.move(...at(0.44), { steps: 8 });
+  await expect(line(page)).toContainText(/Merged|Too close/, { timeout: 60_000 });
+  await expect(line(page)).toContainText("left as gravitational waves", { timeout: 60_000 });
 });
 
 test("once the camera is open nothing leaves the page", async ({ page }) => {
